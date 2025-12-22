@@ -1279,7 +1279,7 @@ def create_contract():
     )
     
     # gerar_formulario_seedz_atlas devolve os bytes do PDF
-    pdf_bytes = gerar_formulario_seedz_atlas(dados, "formulario_seedz_atlas.pdf", logo_path="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4w64TJB9QbjhTw18k8xGkkfZsvtGOkbeucQ&s")
+    pdf_bytes = gerar_formulario_seedz_atlas(dados, "formulario_seedz_atlas.pdf", logo_path="https://seedz.ag/_next/static/media/logo.b2940fc1.svg")
 
     print(f"PDF gerado: {len(pdf_bytes)} bytes")
     filename = f"contrato_{deal_id}.pdf"
