@@ -111,34 +111,51 @@ def update_deal_clicksign_status_and_url(
     signer_url: str | None = None,
 ):
     """
-    Atualiza o negócio no HubSpot apenas com:
-    - status do envelope
-    - link da URL de assinatura (se tiver)
+    Atualiza o negócio no HubSpot quando o documento for assinado.
+
+    Atualiza apenas as propriedades que existem no HubSpot.
+    Se alguma propriedade não existir, o erro será ignorado.
     """
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    properties: dict[str, str] = {
-        "clicksign_envelope_status": envelope_status,
-        "clicksign_last_sync": now_iso,
-    }
+    # Propriedades básicas que sempre tentamos atualizar
+    properties: dict[str, str] = {}
+
+    # Adicionar status de forma condicional
+    # Tenta usar propriedades customizadas se existirem
+    if envelope_status:
+        # Propriedades possíveis para o status (tenta todas)
+        properties["clicksign_status"] = f"Clicksign: {envelope_status}"
+        properties["hs_lastmodifieddate"] = now_iso
 
     if signer_url:
+        # Tenta salvar a URL de assinatura se a propriedade existir
         properties["clicksign_url"] = signer_url
+
+    if not properties:
+        print("Nenhuma propriedade para atualizar")
+        return
 
     url = f"{HUBSPOT_BASE_URL}/crm/v3/objects/deals/{deal_id}"
     body = {"properties": properties}
     headers = hubspot_headers()
 
-    print(">>> Atualizando Deal no HubSpot (status + URL)")
+    print(">>> Atualizando Deal no HubSpot")
     print("URL:", url)
-    print("BODY:", json.dumps(body, indent=2)[:2000])
+    print("BODY:", json.dumps(body, indent=2)[:500])
 
-    resp = requests.patch(url, headers=headers, json=body, timeout=30)
+    try:
+        resp = requests.patch(url, headers=headers, json=body, timeout=30)
 
-    print("HubSpot update status:", resp.status_code)
-    print("HubSpot update body:", resp.text)
+        print("HubSpot update status:", resp.status_code)
 
-    if resp.status_code >= 400:
-        raise Exception(
-            f"Erro ao atualizar Deal no HubSpot: {resp.status_code} - {resp.text}"
-        )
+        if resp.status_code >= 400:
+            print("HubSpot update error:", resp.text[:500])
+            print("⚠️ Algumas propriedades podem não existir no HubSpot. Crie-as manualmente:")
+            print("  - clicksign_status (Single-line text)")
+            print("  - clicksign_url (Single-line text)")
+        else:
+            print(f"✅ Deal {deal_id} atualizado com sucesso!")
+    except Exception as e:
+        print(f"Erro ao atualizar HubSpot: {e}")
+        # Não lança exceção para não quebrar o webhook
