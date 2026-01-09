@@ -146,6 +146,20 @@ def update_deal_clicksign_status_and_url(
 
         print("HubSpot update status:", resp.status_code)
 
+        # Se token expirou, tentar renovar e repetir
+        if resp.status_code == 401:
+            print("⚠️ Token expirado! Tentando renovar...")
+            try:
+                from .client import refresh_access_token
+                refresh_access_token()
+                # Tentar novamente com novo token
+                headers = hubspot_headers()
+                resp = requests.patch(url, headers=headers, json=body, timeout=30)
+                print("HubSpot update status (após refresh):", resp.status_code)
+            except Exception as refresh_error:
+                print(f"❌ Erro ao renovar token: {refresh_error}")
+                return
+
         if resp.status_code >= 400:
             print("HubSpot update error:", resp.text[:500])
             print("⚠️ Verifique se a propriedade 'clicksign_signed' existe no HubSpot")
