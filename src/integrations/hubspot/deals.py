@@ -84,7 +84,7 @@ def update_deal_clicksign_metadata(
     #     properties["clicksign_requirements_ids"] = ",".join(requirements_ids)
 
     if signed_at:
-        properties["clicksign_signed_at"] = signed_at
+        properties["clicksign_last_sync"] = signed_at
 
     url = f"{HUBSPOT_BASE_URL}/crm/v3/objects/deals/{deal_id}"
     body = {"properties": properties}
@@ -123,7 +123,7 @@ def update_deal_clicksign_status_and_url(
 
     # Propriedades para atualizar
     properties: dict[str, str] = {
-        "clicksign_signed": str(is_signed).lower(),  # "true" ou "false"
+        "status_integracao": str(is_signed).lower(),  # "true" ou "false"
         "hs_lastmodifieddate": now_iso,
     }
 
