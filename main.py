@@ -28,7 +28,7 @@ from gerar_pdf import gerar_formulario_seedz_atlas
 
 HUBSPOT_CLIENT_ID = os.getenv("HUBSPOT_CLIENT_ID","95694fac-867c-4e5c-bfa3-74cad2b8d366")
 HUBSPOT_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET","1e580d79-f98d-46f2-9bf5-0dccc74a66f7")
-HUBSPOT_REDIRECT_URI = os.getenv("HUBSPOT_REDIRECT_URI", "http://localhost:8000/hubspot/oauth/callback")
+HUBSPOT_REDIRECT_URI = os.getenv("HUBSPOT_REDIRECT_URI", "https://hubsign-api.onrender.com/hubspot/oauth/callback")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "c9fb9f0f70cb256f6610aed54132b112")
 
 CLICKSIGN_TOKEN = os.getenv("CLICKSIGN_TOKEN","9c44749b-f945-4218-a85a-f8ed1bb34d82")

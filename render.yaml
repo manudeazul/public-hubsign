@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hubsign-api
+    runtime: python
+    region: oregon
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.6
+      - key: HUBSPOT_CLIENT_ID
+        sync: false
+      - key: HUBSPOT_CLIENT_SECRET
+        sync: false
+      - key: HUBSPOT_REDIRECT_URI
+        value: https://hubsign-api.onrender.com/hubspot/oauth/callback
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: CLICKSIGN_TOKEN
+        sync: false

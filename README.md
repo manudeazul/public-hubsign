@@ -1,0 +1,377 @@
+# HubSign API
+
+API de integração entre **HubSpot** e **Clicksign v3.0** para automação de contratos.
+
+## Funcionalidades
+
+- Criação automática de contratos PDF a partir de deals do HubSpot
+- Envio de documentos para assinatura via Clicksign
+- Webhooks para receber notificações de assinatura
+- Atualização automática do status no HubSpot
+
+## Estrutura do Projeto
+
+```
+hubsign/
+├── app.py                      # Aplicação principal (Flask)
+├── main.py                     # Aplicação original (monolito - mantido para compatibilidade)
+├── gerar_pdf.py                # Gerador de PDF original (mantido para compatibilidade)
+├── requirements.txt            # Dependências
+├── .env.example                # Exemplo de variáveis de ambiente
+├── hubspot_tokens.json         # Tokens OAuth do HubSpot (gerado automaticamente)
+└── src/
+    ├── __init__.py
+    ├── config/                 # Configurações e variáveis de ambiente
+    │   ├── __init__.py
+    │   └── settings.py
+    ├── integrations/           # Integrações com APIs externas
+    │   ├── __init__.py
+    │   ├── hubspot/            # Módulo HubSpot
+    │   │   ├── __init__.py
+    │   │   ├── client.py       # Cliente HTTP e autenticação
+    │   │   ├── deals.py        # Operações com deals
+    │   │   ├── contacts.py     # Operações com contatos
+    │   │   ├── companies.py    # Operações com empresas
+    │   │   ├── owners.py       # Operações com owners
+    │   │   └── line_items.py   # Operações com itens de linha
+    │   └── clicksign/          # Módulo Clicksign
+    │       ├── __init__.py
+    │       ├── client.py       # Cliente HTTP e autenticação
+    │       ├── envelopes.py    # Operações com envelopes
+    │       ├── documents.py    # Operações com documentos
+    │       ├── signers.py      # Operações com signatários
+    │       ├── requirements.py # Requisitos de assinatura
+    │       └── webhooks.py     # Processamento de webhooks
+    ├── services/               # Serviços de negócio
+    │   ├── __init__.py
+    │   ├── pdf_generator.py    # Geração de PDF
+    │   └── contract_formatter.py # Formatação de dados do contrato
+    ├── routes/                 # Endpoints da API
+    │   ├── __init__.py
+    │   ├── hubspot_oauth.py    # Rotas de OAuth do HubSpot
+    │   ├── contracts.py        # Rota de criação de contrato
+    │   └── webhooks.py         # Webhooks do Clicksign
+    └── utils/                  # Utilitários
+        ├── __init__.py
+        └── formatters.py       # Formatadores de data e moeda
+```
+
+## Pré-requisitos
+
+- Python 3.11+
+- Conta no HubSpot com app privado configurado
+- Conta no Clicksign (sandbox ou produção)
+
+## Instalação
+
+### 1. Clone o repositório
+
+```bash
+git clone <seu-repositorio>
+cd hubsign
+```
+
+### 2. Crie e ative o ambiente virtual
+
+```bash
+# Windows
+python -m venv .venv311
+.venv311\Scripts\activate
+
+# Linux/Mac
+python3 -m venv .venv311
+source .venv311/bin/activate
+```
+
+### 3. Instale as dependências
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure as variáveis de ambiente
+
+Copie o arquivo de exemplo e configure suas credenciais:
+
+```bash
+cp .env.example .env
+```
+
+Edite o arquivo `.env` com suas credenciais reais.
+
+## Configuração
+
+### HubSpot
+
+1. Acesse o HubSpot e crie um **app privado**
+2. Configure os escopos OAuth necessários:
+   - `crm.objects.deals.read`
+   - `crm.objects.deals.write`
+   - `crm.objects.contacts.read`
+   - `crm.objects.contacts.write`
+   - `crm.objects.line_items.read`
+   - `crm.objects.companies.read`
+   - `crm.schemas.companies.read`
+   - `crm.objects.owners.read`
+   - `oauth`
+3. Copie o `Client ID` e `Client Secret` para o arquivo `.env`
+
+### Clicksign
+
+1. Acesse sua conta Clicksign (sandbox ou produção)
+2. Vá em **Configurações → API**
+3. Defina o e-mail do usuário da API
+4. Gere um **Access Token**
+5. Copie o token para o arquivo `.env`
+
+### Propriedades Customizadas no HubSpot
+
+Crie as seguintes propriedades customizadas nos **Deals** do HubSpot:
+
+| Nome Interno | Tipo | Descrição |
+|--------------|------|-----------|
+| `envelope_id` | Texto | ID do envelope no Clicksign |
+| `envelope_status` | Texto | Status do envelope |
+| `document_id` | Texto | ID do documento |
+| `status_integracao` | Texto | Status da integração |
+| `clicksign_last_sync` | Data/Hora | Última sincronização |
+| `clicksign_signed_at` | Data/Hora | Data da assinatura |
+| `clicksign_url` | Texto | URL de assinatura |
+
+## Executando a Aplicação
+
+### Modo Desenvolvimento
+
+```bash
+# Usando a nova estrutura modular
+python app.py
+
+# Ou usando o arquivo original (monolito)
+python main.py
+```
+
+A API estará disponível em `http://localhost:8000`
+
+### Modo Produção (com Gunicorn)
+
+```bash
+gunicorn app:app --bind 0.0.0.0:8000
+```
+
+## Endpoints da API
+
+### OAuth HubSpot
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/hubspot/oauth/install` | Inicia o fluxo de autorização OAuth |
+| GET | `/hubspot/oauth/callback` | Callback do OAuth (recebe o code) |
+
+### Contratos
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/create-contract` | Cria um contrato a partir de um deal |
+
+**Payload:**
+```json
+{
+  "dealId": "123456789"
+}
+```
+
+**Resposta de Sucesso (201):**
+```json
+{
+  "status": "sucesso",
+  "dealId": "123456789",
+  "envelope_id": "uuid-envelope",
+  "document_id": "uuid-document",
+  "signer_id": "uuid-signer",
+  "second_signer_id": "uuid-signer-2",
+  "requirement_ids": ["uuid-req-1", "uuid-req-2"],
+  "envelope_status": "running"
+}
+```
+
+### Webhooks
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/webhooks/clicksign?secret=<secret>` | Recebe eventos do Clicksign |
+
+## Fluxo de Funcionamento
+
+1. **Instalação do App HubSpot**
+   - Usuário acessa `/hubspot/oauth/install`
+   - Autoriza o app no HubSpot
+   - Tokens são salvos em `hubspot_tokens.json`
+
+2. **Criação de Contrato**
+   - Sistema chama `POST /create-contract` com o `dealId`
+   - API busca dados do deal, contato, empresa e itens de linha
+   - PDF do contrato é gerado automaticamente
+   - Envelope é criado no Clicksign
+   - Documento é enviado para assinatura
+   - HubSpot é atualizado com os IDs do Clicksign
+
+3. **Assinatura do Documento**
+   - Signatário recebe e-mail/SMS/WhatsApp
+   - Assina o documento no Clicksign
+   - Webhook é disparado para `/webhooks/clicksign`
+   - HubSpot é atualizado com o status de assinatura
+
+## Ambientes
+
+Por padrão, a aplicação usa o **sandbox** do Clicksign:
+
+```python
+CLICKSIGN_BASE_URL = "https://sandbox.clicksign.com/api/v3"
+```
+
+Para produção, altere para:
+
+```python
+CLICKSIGN_BASE_URL = "https://api.clicksign.com/api/v3"
+```
+
+## Troubleshooting
+
+### Erro 403 ao buscar Company
+
+Verifique se o app tem o escopo `crm.objects.companies.read` e reinstale o OAuth.
+
+### Erro ao renovar token
+
+O refresh token pode ter expirado. Acesse `/hubspot/oauth/install` para reautorizar.
+
+### Webhook não atualiza HubSpot
+
+Verifique se o `hubspot_deal_id` está sendo salvo na metadata do documento no Clicksign.
+
+## Desenvolvimento
+
+### Executando com script PowerShell
+
+```powershell
+./run_hubsign.ps1
+```
+
+### Testando localmente
+
+Para testar webhooks localmente, use um serviço como [ngrok](https://ngrok.com/):
+
+```bash
+ngrok http 8000
+```
+
+Configure a URL do ngrok no painel do Clicksign.
+
+## Deploy no Render
+
+### 1. Prepare o repositório
+
+Certifique-se de que todos os arquivos estão commitados:
+
+```bash
+git add .
+git commit -m "Preparar para deploy no Render"
+git push origin main
+```
+
+### 2. Crie o serviço no Render
+
+1. Acesse [Render Dashboard](https://dashboard.render.com/)
+2. Clique em **"New +"** → **"Web Service"**
+3. Conecte seu repositório GitHub/GitLab
+4. Configure o serviço:
+   - **Name**: `hubsign-api` (ou o nome que preferir)
+   - **Region**: Escolha a região mais próxima
+   - **Branch**: `main`
+   - **Runtime**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2`
+
+### 3. Configure as Variáveis de Ambiente
+
+No painel do Render, vá em **Environment** e adicione:
+
+| Key | Value |
+|-----|-------|
+| `PYTHON_VERSION` | `3.11.6` |
+| `HUBSPOT_CLIENT_ID` | Seu Client ID do HubSpot |
+| `HUBSPOT_CLIENT_SECRET` | Seu Client Secret do HubSpot |
+| `HUBSPOT_REDIRECT_URI` | `https://seu-app.onrender.com/hubspot/oauth/callback` |
+| `CLICKSIGN_TOKEN` | Seu token do Clicksign |
+| `WEBHOOK_SECRET` | Uma string aleatória segura |
+
+**Importante**: Substitua `seu-app` pela URL real do seu serviço no Render.
+
+### 4. Deploy
+
+- O Render fará o deploy automaticamente
+- Aguarde o build completar (pode levar alguns minutos)
+- Sua API estará disponível em `https://seu-app.onrender.com`
+
+### 5. Configurações Pós-Deploy
+
+#### Atualize o Redirect URI no HubSpot
+
+1. Acesse seu app no HubSpot
+2. Atualize o **Redirect URL** para: `https://seu-app.onrender.com/hubspot/oauth/callback`
+
+#### Configure o Webhook no Clicksign
+
+1. Acesse o painel do Clicksign
+2. Vá em **Configurações → Webhooks**
+3. Configure a URL: `https://seu-app.onrender.com/webhooks/clicksign?secret=SEU_WEBHOOK_SECRET`
+4. Selecione os eventos: `sign`, `sign_completed`, `document_signed`
+
+#### Instale o OAuth
+
+1. Acesse: `https://seu-app.onrender.com/hubspot/oauth/install`
+2. Autorize o app no HubSpot
+3. Os tokens serão salvos automaticamente
+
+### 6. Plano Gratuito (Free Tier)
+
+O Render oferece um plano gratuito com limitações:
+
+- **750 horas/mês** de execução
+- Serviço **hiberna após 15 minutos** de inatividade
+- **Primeira requisição** pode demorar ~30s (cold start)
+
+Para produção, considere upgrade para plano pago.
+
+### 7. Monitoramento
+
+Acesse o painel do Render para:
+- Ver logs em tempo real
+- Monitorar uso de recursos
+- Configurar alertas
+- Ver histórico de deploys
+
+### 8. Deploy Automático
+
+Por padrão, o Render faz deploy automático a cada push na branch `main`. Para desabilitar:
+
+1. Vá em **Settings**
+2. Desmarque **"Auto-Deploy"**
+
+### Troubleshooting no Render
+
+**Erro de Build:**
+- Verifique o `requirements.txt`
+- Certifique-se de que `Python 3.11` está especificado
+
+**Erro ao iniciar:**
+- Verifique o comando de start: `gunicorn app:app --bind 0.0.0.0:$PORT`
+- Confira os logs no painel
+
+**Variáveis de ambiente não funcionam:**
+- Verifique se todas as variáveis foram configuradas
+- Redeploy após adicionar variáveis
+
+## Licença
+
+Projeto proprietário - Todos os direitos reservados.
