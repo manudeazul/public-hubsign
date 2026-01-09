@@ -15,6 +15,11 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
 
 
+def safe_str(value, default=""):
+    """Converte valor para string, retornando default se for None."""
+    return str(value) if value is not None else default
+
+
 def gerar_formulario_seedz_atlas(dados: dict, arquivo_saida: str | None = None, logo_path: str | None = None, return_base64: bool = False):
     """
     Gera o 'Formulário de Pedido SEEDZ Atlas' espelhando o DOCX,
@@ -170,9 +175,9 @@ def gerar_formulario_seedz_atlas(dados: dict, arquivo_saida: str | None = None, 
                 small,
             ),
             Paragraph(
-                f"Nome: {parceiro.get('nome', '')}<br/>"
-                f"CNPJ: {parceiro.get('cnpj', '')}<br/><br/>"
-                f"Endereço: {parceiro.get('endereco', '')}",
+                f"Nome: {safe_str(parceiro.get('nome'))}<br/>"
+                f"CNPJ: {safe_str(parceiro.get('cnpj'))}<br/><br/>"
+                f"Endereço: {safe_str(parceiro.get('endereco'))}",
                 small,
             ),
         ],
@@ -217,12 +222,12 @@ def gerar_formulario_seedz_atlas(dados: dict, arquivo_saida: str | None = None, 
     for p in produtos:
         dados_tabela_produtos.append(
             [
-                Paragraph(p.get("nome_produto", ""), small),
-                Paragraph(p.get("data_inicio", ""), small),
-                Paragraph(p.get("data_termino", ""), small),
-                Paragraph(p.get("prazo_assinatura") or "", small),
-                Paragraph(p.get("quantidade", ""), small),
-                Paragraph(p.get("preco_mensal", ""), small),
+                Paragraph(safe_str(p.get("nome_produto")), small),
+                Paragraph(safe_str(p.get("data_inicio")), small),
+                Paragraph(safe_str(p.get("data_termino")), small),
+                Paragraph(safe_str(p.get("prazo_assinatura")), small),
+                Paragraph(safe_str(p.get("quantidade")), small),
+                Paragraph(safe_str(p.get("preco_mensal")), small),
             ]
         )
 
@@ -287,23 +292,23 @@ def gerar_formulario_seedz_atlas(dados: dict, arquivo_saida: str | None = None, 
     linhas_fat = [
         [
             Paragraph("Moeda:", small),
-            Paragraph(faturamento.get("moeda", ""), small),
+            Paragraph(safe_str(faturamento.get("moeda")), small),
         ],
         [
             Paragraph("Forma de Pagamento:", small),
-            Paragraph(faturamento.get("forma_pagamento", ""), small),
+            Paragraph(safe_str(faturamento.get("forma_pagamento")), small),
         ],
         [
             Paragraph("Periodicidade de Pagamento:", small),
-            Paragraph(faturamento.get("periodicidade_pagamento", ""), small),
+            Paragraph(safe_str(faturamento.get("periodicidade_pagamento")), small),
         ],
         [
             Paragraph("Prazo de Pagamento:", small),
-            Paragraph(faturamento.get("prazo_pagamento", ""), small),
+            Paragraph(safe_str(faturamento.get("prazo_pagamento")), small),
         ],
         [
             Paragraph("E-mail para Envio de Fatura:", small),
-            Paragraph(faturamento.get("email_fatura", ""), small),
+            Paragraph(safe_str(faturamento.get("email_fatura")), small),
         ],
     ]
 
@@ -425,34 +430,34 @@ def gerar_formulario_seedz_atlas(dados: dict, arquivo_saida: str | None = None, 
 
     assinatura_rows = [
         [Paragraph("<b>SEEDZ MARKETING E FIDELIDADE S/A</b>", small), ""],
-        [Paragraph("Nome:", small), Paragraph(seedz_ass.get("nome", ""), small)],
-        [Paragraph("Cargo:", small), Paragraph(seedz_ass.get("cargo", ""), small)],
-        [Paragraph("Data:", small), Paragraph(seedz_ass.get("data", ""), small)],
+        [Paragraph("Nome:", small), Paragraph(safe_str(seedz_ass.get("nome")), small)],
+        [Paragraph("Cargo:", small), Paragraph(safe_str(seedz_ass.get("cargo")), small)],
+        [Paragraph("Data:", small), Paragraph(safe_str(seedz_ass.get("data")), small)],
         ["", ""],
         [Paragraph("<b>PARCEIRO</b>", small), ""],
-        [Paragraph("Nome:", small), Paragraph(parceiro_ass.get("nome", ""), small)],
-        [Paragraph("Cargo:", small), Paragraph(parceiro_ass.get("cargo", ""), small)],
-        [Paragraph("Data:", small), Paragraph(parceiro_ass.get("data", ""), small)],
+        [Paragraph("Nome:", small), Paragraph(safe_str(parceiro_ass.get("nome")), small)],
+        [Paragraph("Cargo:", small), Paragraph(safe_str(parceiro_ass.get("cargo")), small)],
+        [Paragraph("Data:", small), Paragraph(safe_str(parceiro_ass.get("data")), small)],
         ["", ""],
         [Paragraph("Testemunhas:", small), ""],
         [Paragraph("1.", small), ""],
         [
             Paragraph("NOME:", small),
-            Paragraph(get_test(0, "nome"), small),
+            Paragraph(safe_str(get_test(0, "nome")), small),
         ],
         [
             Paragraph("CPF:", small),
-            Paragraph(get_test(0, "cpf"), small),
+            Paragraph(safe_str(get_test(0, "cpf")), small),
         ],
         ["", ""],
         [Paragraph("2.", small), ""],
         [
             Paragraph("NOME:", small),
-            Paragraph(get_test(1, "nome"), small),
+            Paragraph(safe_str(get_test(1, "nome")), small),
         ],
         [
             Paragraph("CPF:", small),
-            Paragraph(get_test(1, "cpf"), small),
+            Paragraph(safe_str(get_test(1, "cpf")), small),
         ],
     ]
 
