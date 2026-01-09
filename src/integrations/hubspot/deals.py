@@ -113,35 +113,32 @@ def update_deal_clicksign_status_and_url(
     """
     Atualiza o negócio no HubSpot quando o documento for assinado.
 
-    Atualiza apenas as propriedades que existem no HubSpot.
-    Se alguma propriedade não existir, o erro será ignorado.
+    Usa a propriedade clicksign_signed (true/false) para indicar se foi assinado.
     """
     now_iso = datetime.now(timezone.utc).isoformat()
 
-    # Propriedades básicas que sempre tentamos atualizar
-    properties: dict[str, str] = {}
+    # Determinar se o documento foi assinado baseado no status
+    # Status possíveis: closed, signed, running, pending, etc.
+    is_signed = envelope_status in ["closed", "signed", "finished"]
 
-    # Adicionar status de forma condicional
-    # Tenta usar propriedades customizadas se existirem
-    if envelope_status:
-        # Propriedades possíveis para o status (tenta todas)
-        properties["clicksign_status"] = f"Clicksign: {envelope_status}"
-        properties["hs_lastmodifieddate"] = now_iso
+    # Propriedades para atualizar
+    properties: dict[str, str] = {
+        "clicksign_signed": str(is_signed).lower(),  # "true" ou "false"
+        "hs_lastmodifieddate": now_iso,
+    }
 
     if signer_url:
-        # Tenta salvar a URL de assinatura se a propriedade existir
+        # Salvar URL de assinatura se disponível
         properties["clicksign_url"] = signer_url
-
-    if not properties:
-        print("Nenhuma propriedade para atualizar")
-        return
 
     url = f"{HUBSPOT_BASE_URL}/crm/v3/objects/deals/{deal_id}"
     body = {"properties": properties}
     headers = hubspot_headers()
 
     print(">>> Atualizando Deal no HubSpot")
-    print("URL:", url)
+    print(f"Deal ID: {deal_id}")
+    print(f"Status Clicksign: {envelope_status}")
+    print(f"Documento assinado: {is_signed}")
     print("BODY:", json.dumps(body, indent=2)[:500])
 
     try:
@@ -151,11 +148,10 @@ def update_deal_clicksign_status_and_url(
 
         if resp.status_code >= 400:
             print("HubSpot update error:", resp.text[:500])
-            print("⚠️ Algumas propriedades podem não existir no HubSpot. Crie-as manualmente:")
-            print("  - clicksign_status (Single-line text)")
-            print("  - clicksign_url (Single-line text)")
+            print("⚠️ Verifique se a propriedade 'clicksign_signed' existe no HubSpot")
+            print("   Tipo: Single-line text (valores: 'true'/'false')")
         else:
-            print(f"✅ Deal {deal_id} atualizado com sucesso!")
+            print(f"✅ Deal {deal_id} atualizado - clicksign_signed={is_signed}")
     except Exception as e:
-        print(f"Erro ao atualizar HubSpot: {e}")
+        print(f"❌ Erro ao atualizar HubSpot: {e}")
         # Não lança exceção para não quebrar o webhook
