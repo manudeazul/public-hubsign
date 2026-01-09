@@ -1,6 +1,5 @@
 import json
 
-from .documents import clicksign_get_envelope_from_document
 from src.integrations.hubspot import update_deal_clicksign_status_and_url
 
 
@@ -36,12 +35,21 @@ def process_clicksign_webhook(payload: dict):
     print("\n=== Webhook Clicksign recebido ===")
     print(json.dumps(payload, indent=2)[:2000])
 
-    # DOCUMENTO sempre estará presente
-    document_id = clicksign_extract_document_id(payload)
+    # Extrair dados do documento diretamente do webhook
+    document = payload.get("document") or {}
 
-    if not document_id:
-        print("Webhook sem documento — ignorando.")
+    if not isinstance(document, dict):
+        print("Webhook sem documento válido — ignorando.")
         return
+
+    # Extrair informações do documento
+    document_key = document.get("key")
+    status = document.get("status")
+    metadata = document.get("metadata") or {}
+
+    print("Document Key:", document_key)
+    print("Status:", status)
+    print("Metadata:", metadata)
 
     # EVENTO
     event_name = payload.get("event", {}).get("name")
@@ -57,21 +65,6 @@ def process_clicksign_webhook(payload: dict):
     print("Evento:", event_name)
     print("Signer URL:", signer_url)
 
-    # Buscar documento na Clicksign
-    doc_info = clicksign_get_envelope_from_document(document_id)
-
-    data = doc_info.get("data", {})
-    attrs = data.get("attributes", {})
-    relationships = data.get("relationships", {})
-
-    envelope_id = relationships.get("envelope", {}).get("data", {}).get("id")
-    status = attrs.get("status")
-    metadata = attrs.get("metadata") or {}
-
-    print("Envelope ID:", envelope_id)
-    print("Status:", status)
-    print("Metadata:", metadata)
-
     # Descobrir o deal_id salvo na metadata
     deal_id = (
         metadata.get("hubspot_deal_id")
@@ -83,11 +76,11 @@ def process_clicksign_webhook(payload: dict):
         print("Nenhum deal_id na metadata — não atualizando HubSpot.")
         return
 
-    # Quais eventos significam assinatura?
-    assinatura_eventos = ["sign"]
+    # Eventos que devem atualizar o HubSpot
+    eventos_importantes = ["sign", "close", "auto_close", "finished"]
 
-    if event_name in assinatura_eventos:
-        print(">> Assinatura detectada! Atualizando HubSpot...")
+    if event_name in eventos_importantes:
+        print(f">> Evento '{event_name}' detectado! Atualizando HubSpot...")
 
         update_deal_clicksign_status_and_url(
             deal_id=deal_id,
@@ -97,4 +90,4 @@ def process_clicksign_webhook(payload: dict):
 
         print(f"Deal {deal_id} atualizado com sucesso.")
     else:
-        print("Evento não é de assinatura — ignorando atualização.")
+        print(f"Evento '{event_name}' não requer atualização no HubSpot — ignorando.")
