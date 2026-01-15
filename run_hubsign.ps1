@@ -1,8 +1,8 @@
 Param(
-    [string]$ClientId = "95694fac-867c-4e5c-bfa3-74cad2b8d366",
-    [string]$ClientSecret = "1e580d79-f98d-46f2-9bf5-0dccc74a66f7",
+    [string]$ClientId = $env:HUBSPOT_CLIENT_ID,
+    [string]$ClientSecret = $env:HUBSPOT_CLIENT_SECRET,
     [string]$RedirectUri = "http://localhost:8000/hubspot/oauth/callback",
-    [string]$ClicksignToken = "9c44749b-f945-4218-a85a-f8ed1bb34d82"
+    [string]$ClicksignToken = $env:CLICKSIGN_TOKEN
 )
 
 Write-Host "=== HubSign runner ==="

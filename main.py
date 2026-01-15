@@ -26,18 +26,17 @@ from gerar_pdf import gerar_formulario_seedz_atlas
 # CONFIG – variáveis de ambiente
 # ============================================================
 
-HUBSPOT_CLIENT_ID = os.getenv("HUBSPOT_CLIENT_ID","95694fac-867c-4e5c-bfa3-74cad2b8d366")
-HUBSPOT_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET","1e580d79-f98d-46f2-9bf5-0dccc74a66f7")
-HUBSPOT_REDIRECT_URI = os.getenv("HUBSPOT_REDIRECT_URI", "https://hubsign-api.onrender.com/hubspot/oauth/callback")
-WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "c9fb9f0f70cb256f6610aed54132b112")
+HUBSPOT_CLIENT_ID = os.getenv("HUBSPOT_CLIENT_ID", "")
+HUBSPOT_CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "")
+HUBSPOT_REDIRECT_URI = os.getenv("HUBSPOT_REDIRECT_URI", "http://localhost:8000/hubspot/oauth/callback")
+WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")
 
-CLICKSIGN_TOKEN = os.getenv("CLICKSIGN_TOKEN","9c44749b-f945-4218-a85a-f8ed1bb34d82")
+CLICKSIGN_TOKEN = os.getenv("CLICKSIGN_TOKEN", "")
 
 HUBSPOT_TOKENS_FILE = "hubspot_tokens.json"
 
 HUBSPOT_BASE_URL = "https://api.hubapi.com"
-#CLICKSIGN_BASE_URL = "https://api.clicksign.com/api/v3"
-CLICKSIGN_BASE_URL = "https://sandbox.clicksign.com/api/v3"
+CLICKSIGN_BASE_URL = os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 # ============================================================
 # Propriedades que buscamos do HubSpot
@@ -230,7 +229,7 @@ def clicksign_headers():
     if not CLICKSIGN_TOKEN:
         raise Exception("CLICKSIGN_TOKEN não definido nas variáveis de ambiente.")
     return {
-        "Authorization": "9c44749b-f945-4218-a85a-f8ed1bb34d82", #TODO VOLTAR A SER A VARAIVEL DE AMBIENTE
+        "Authorization": CLICKSIGN_TOKEN,
         "Content-Type": "application/vnd.api+json",
         "accept": "application/json",
     }
@@ -1445,9 +1444,8 @@ def create_contract():
 @app.route("/webhooks/clicksign", methods=["POST"])
 def clicksign_webhook():
     secret = request.args.get("secret")
-    if secret != WEBHOOK_SECRET:
-        secret = "c9fb9f0f70cb256f6610aed54132b112"
-        # return ("forbidden", 403)
+    if not WEBHOOK_SECRET or secret != WEBHOOK_SECRET:
+        return ("forbidden", 403)
 
     payload = request.get_json(force=True, silent=True) or {}
 
@@ -1467,4 +1465,3 @@ def clicksign_webhook():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
-    #print(requests.get("https://sandbox.clicksign.com/api/v3/envelopes?access_token=9c44749b-f945-4218-a85a-f8ed1bb34d82"))
