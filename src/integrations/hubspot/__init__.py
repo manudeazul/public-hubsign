@@ -19,6 +19,16 @@ from .contacts import get_contact
 from .companies import get_company
 from .owners import get_owner
 from .line_items import get_line_item
+from .quotes import (
+    get_quote,
+    get_quote_pdf_url,
+    download_quote_pdf,
+    get_quote_associated_contact_id,
+    get_quote_associated_deal_id,
+    get_quote_associated_company_ids,
+    get_quote_associated_line_item_ids,
+    list_quotes,
+)
 
 __all__ = [
     # Client
@@ -44,4 +54,13 @@ __all__ = [
     "get_owner",
     # Line Items
     "get_line_item",
+    # Quotes
+    "get_quote",
+    "get_quote_pdf_url",
+    "download_quote_pdf",
+    "get_quote_associated_contact_id",
+    "get_quote_associated_deal_id",
+    "get_quote_associated_company_ids",
+    "get_quote_associated_line_item_ids",
+    "list_quotes",
 ]

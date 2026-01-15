@@ -29,6 +29,7 @@ def hubspot_install():
         "crm.objects.companies.read",
         "crm.schemas.companies.read",
         "crm.objects.owners.read",
+        "crm.objects.quotes.read",
         "oauth",
     ]
     auth_url = (

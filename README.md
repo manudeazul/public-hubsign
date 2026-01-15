@@ -5,6 +5,7 @@ API de integração entre **HubSpot** e **Clicksign v3.0** para automação de c
 ## Funcionalidades
 
 - Criação automática de contratos PDF a partir de deals do HubSpot
+- Envio de quotes (orçamentos) do HubSpot para assinatura no Clicksign
 - Envio de documentos para assinatura via Clicksign
 - Webhooks para receber notificações de assinatura
 - Atualização automática do status no HubSpot
@@ -33,7 +34,8 @@ hubsign/
     │   │   ├── contacts.py     # Operações com contatos
     │   │   ├── companies.py    # Operações com empresas
     │   │   ├── owners.py       # Operações com owners
-    │   │   └── line_items.py   # Operações com itens de linha
+    │   │   ├── line_items.py   # Operações com itens de linha
+    │   │   └── quotes.py       # Operações com quotes (orçamentos)
     │   └── clicksign/          # Módulo Clicksign
     │       ├── __init__.py
     │       ├── client.py       # Cliente HTTP e autenticação
@@ -50,6 +52,7 @@ hubsign/
     │   ├── __init__.py
     │   ├── hubspot_oauth.py    # Rotas de OAuth do HubSpot
     │   ├── contracts.py        # Rota de criação de contrato
+    │   ├── quotes.py           # Rota de envio de quotes para Clicksign
     │   └── webhooks.py         # Webhooks do Clicksign
     └── utils/                  # Utilitários
         ├── __init__.py
@@ -113,6 +116,7 @@ Edite o arquivo `.env` com suas credenciais reais.
    - `crm.objects.companies.read`
    - `crm.schemas.companies.read`
    - `crm.objects.owners.read`
+   - `crm.objects.quotes.read` (para usar quotes)
    - `oauth`
 3. Copie o `Client ID` e `Client Secret` para o arquivo `.env`
 
@@ -193,6 +197,69 @@ gunicorn app:app --bind 0.0.0.0:8000
   "envelope_status": "running"
 }
 ```
+
+### Quotes (Orçamentos)
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/send-quote-to-clicksign` | Envia um quote do HubSpot para assinatura no Clicksign |
+
+Este endpoint pega o PDF do quote gerado pelo HubSpot e envia diretamente para o Clicksign para coleta de assinaturas.
+
+**Pré-requisitos:**
+- O quote deve estar com status **PUBLISHED** no HubSpot (para ter o PDF disponível)
+- O quote deve ter um contato associado
+- O app deve ter o escopo `crm.objects.quotes.read`
+
+**Payload:**
+```json
+{
+  "quoteId": "123456789"
+}
+```
+
+**Resposta de Sucesso (201):**
+```json
+{
+  "status": "sucesso",
+  "quoteId": "123456789",
+  "dealId": "987654321",
+  "envelope_id": "uuid-envelope",
+  "document_id": "uuid-document",
+  "signer_id": "uuid-signer",
+  "second_signer_id": "uuid-signer-2",
+  "requirement_ids": ["uuid-req-1", "uuid-req-2"],
+  "envelope_status": "running"
+}
+```
+
+**Possíveis Erros:**
+
+| Status | Erro | Descrição |
+|--------|------|-----------|
+| 400 | `quoteId obrigatório` | O campo quoteId não foi enviado no body |
+| 400 | `Quote não possui PDF disponível` | O quote não está publicado ou o PDF não foi gerado |
+| 400 | `Quote sem contato associado` | O quote não tem um contato vinculado |
+| 404 | `Erro ao buscar quote` | O quote com o ID informado não existe |
+
+**Fluxo de Funcionamento:**
+
+1. Busca o quote no HubSpot pelo ID
+2. Faz download do PDF do quote (via `hs_pdf_download_link`)
+3. Busca o contato associado ao quote
+4. Opcionalmente busca o deal e owner associados
+5. Cria um envelope no Clicksign
+6. Faz upload do PDF do quote para o envelope
+7. Cria os signatários (contato + owner se disponível)
+8. Cria os requisitos de assinatura e autenticação
+9. Ativa o envelope e notifica os signatários
+10. Atualiza o deal no HubSpot com os metadados do Clicksign (se houver deal)
+
+**Observações Importantes:**
+
+- A URL do PDF do quote (`hs_pdf_download_link`) **expira após algum tempo**. O endpoint faz o download imediatamente para evitar problemas.
+- Se o quote tiver um deal associado, os metadados do Clicksign serão salvos no deal.
+- O segundo signatário (owner) é opcional e só será adicionado se o deal tiver um owner com e-mail configurado.
 
 ### Webhooks
 
