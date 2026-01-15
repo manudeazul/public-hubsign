@@ -14,8 +14,7 @@ CLICKSIGN_TOKEN = os.getenv("CLICKSIGN_TOKEN", "9c44749b-f945-4218-a85a-f8ed1bb3
 HUBSPOT_TOKENS_FILE = "hubspot_tokens.json"
 
 HUBSPOT_BASE_URL = "https://api.hubapi.com"
-# CLICKSIGN_BASE_URL = "https://api.clicksign.com/api/v3"
-CLICKSIGN_BASE_URL = "https://sandbox.clicksign.com/api/v3"
+CLICKSIGN_BASE_URL = os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 # ============================================================
 # Propriedades que buscamos do HubSpot
