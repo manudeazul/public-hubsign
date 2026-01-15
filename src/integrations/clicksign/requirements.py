@@ -1,8 +1,12 @@
 import json
+import os
 import requests
 
-from src.config import CLICKSIGN_BASE_URL
 from .client import clicksign_headers
+
+
+def get_clicksign_base_url():
+    return os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 
 def clicksign_add_requirement(
@@ -18,7 +22,7 @@ def clicksign_add_requirement(
 
     Retorna requirement_id.
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes/{envelope_id}/requirements"
+    url = f"{get_clicksign_base_url()}/envelopes/{envelope_id}/requirements"
 
     created_ids: list[str] = []
 
@@ -78,7 +82,7 @@ def clicksign_add_auth_requirement_token_email(
     Cria um requisito de AUTENTICAÇÃO (token por e-mail)
     para o signatário nesse documento.
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes/{envelope_id}/requirements"
+    url = f"{get_clicksign_base_url()}/envelopes/{envelope_id}/requirements"
 
     # Pela doc: Tipo = Token, Atributo = email
     # Usamos isso como action/role

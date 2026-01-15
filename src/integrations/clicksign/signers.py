@@ -1,10 +1,14 @@
 import json
+import os
 import re
 import requests
 from typing import Any
 
-from src.config import CLICKSIGN_BASE_URL
 from .client import clicksign_headers
+
+
+def get_clicksign_base_url():
+    return os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 
 def format_phone_number(phone: str | None) -> str | None:
@@ -61,7 +65,7 @@ def clicksign_add_signer(
     - phone_number é enviado em 'phone_number'
     - communicate_events define como esse signer será notificado
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes/{envelope_id}/signers"
+    url = f"{get_clicksign_base_url()}/envelopes/{envelope_id}/signers"
 
     attributes: dict[str, Any] = {
         "name": name,

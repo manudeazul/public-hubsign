@@ -1,11 +1,12 @@
-from src.config import CLICKSIGN_TOKEN
+import os
 
 
 def clicksign_headers():
-    if not CLICKSIGN_TOKEN:
+    token = os.getenv("CLICKSIGN_TOKEN", "")
+    if not token:
         raise Exception("CLICKSIGN_TOKEN não definido nas variáveis de ambiente.")
     return {
-        "Authorization": CLICKSIGN_TOKEN,
+        "Authorization": token,
         "Content-Type": "application/vnd.api+json",
         "accept": "application/json",
     }

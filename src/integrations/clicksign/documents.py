@@ -1,8 +1,12 @@
 import base64
+import os
 import requests
 
-from src.config import CLICKSIGN_BASE_URL
 from .client import clicksign_headers
+
+
+def get_clicksign_base_url():
+    return os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 
 def clicksign_add_document(
@@ -12,7 +16,7 @@ def clicksign_add_document(
     Cria um documento dentro de um envelope a partir de um PDF em bytes.
     Retorna o document_id.
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes/{envelope_id}/documents"
+    url = f"{get_clicksign_base_url()}/envelopes/{envelope_id}/documents"
 
     raw_b64 = base64.b64encode(pdf_bytes).decode("ascii")
     content_b64 = f"data:application/pdf;base64,{raw_b64}"
@@ -45,7 +49,7 @@ def clicksign_get_envelope_from_document(document_id: str) -> dict:
     Busca o documento na Clicksign v3 e retorna o JSON completo.
     Ajusta automaticamente se o CLICKSIGN_BASE_URL tem /api/v3 ou não.
     """
-    base = CLICKSIGN_BASE_URL.rstrip("/")
+    base = get_clicksign_base_url().rstrip("/")
 
     if "/api/v3" in base:
         # ex: https://sandbox.clicksign.com/api/v3

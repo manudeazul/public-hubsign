@@ -1,15 +1,19 @@
 import json
+import os
 import requests
 
-from src.config import CLICKSIGN_BASE_URL
 from .client import clicksign_headers
+
+
+def get_clicksign_base_url():
+    return os.getenv("CLICKSIGN_BASE_URL", "https://app.clicksign.com/api/v3")
 
 
 def clicksign_create_envelope(name: str, metadata: dict | None = None) -> str:
     """
     Cria um envelope no Clicksign v3 e retorna o envelope_id.
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes"
+    url = f"{get_clicksign_base_url()}/envelopes"
 
     payload = {
         "data": {
@@ -38,7 +42,7 @@ def clicksign_activate_envelope(envelope_id: str) -> dict:
     """
     Ativa o envelope (status=running).
     """
-    url = f"{CLICKSIGN_BASE_URL}/envelopes/{envelope_id}"
+    url = f"{get_clicksign_base_url()}/envelopes/{envelope_id}"
 
     payload = {
         "data": {
