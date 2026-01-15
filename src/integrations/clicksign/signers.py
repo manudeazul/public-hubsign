@@ -1,9 +1,42 @@
 import json
+import re
 import requests
 from typing import Any
 
 from src.config import CLICKSIGN_BASE_URL
 from .client import clicksign_headers
+
+
+def format_phone_number(phone: str | None) -> str | None:
+    """
+    Formata o número de telefone para o padrão aceito pelo Clicksign.
+
+    O HubSpot às vezes retorna números em notação científica (ex: 5.53197E+12)
+    ou com caracteres especiais. Esta função normaliza para apenas dígitos.
+
+    Formato esperado pelo Clicksign: apenas dígitos, ex: 5531999999999
+    """
+    if not phone:
+        return None
+
+    # Converter para string caso venha como número
+    phone_str = str(phone)
+
+    # Se estiver em notação científica, converter para inteiro
+    if 'E' in phone_str.upper() or 'e' in phone_str:
+        try:
+            phone_str = str(int(float(phone_str)))
+        except (ValueError, OverflowError):
+            pass
+
+    # Remover tudo que não é dígito
+    digits_only = re.sub(r'\D', '', phone_str)
+
+    # Retornar None se ficou vazio
+    if not digits_only:
+        return None
+
+    return digits_only
 
 
 def clicksign_add_signer(
@@ -44,7 +77,9 @@ def clicksign_add_signer(
     }
 
     if phone_number:
-        attributes["phone_number"] = phone_number
+        formatted_phone = format_phone_number(phone_number)
+        if formatted_phone:
+            attributes["phone_number"] = formatted_phone
 
     if birthday:
         attributes["birthday"] = birthday
