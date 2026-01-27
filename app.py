@@ -10,7 +10,7 @@ Esta aplicação conecta a API do HubSpot com a API do Clicksign v3.0 para:
 
 from flask import Flask
 
-from src.routes import hubspot_oauth_bp, contracts_bp, webhooks_bp, quotes_bp
+from src.routes import hubspot_oauth_bp, contracts_bp, webhooks_bp, quotes_bp, b2b_contracts_bp
 
 
 def create_app():
@@ -22,6 +22,7 @@ def create_app():
     app.register_blueprint(contracts_bp)
     app.register_blueprint(webhooks_bp)
     app.register_blueprint(quotes_bp)
+    app.register_blueprint(b2b_contracts_bp)
 
     return app
 

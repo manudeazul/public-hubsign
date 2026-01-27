@@ -53,6 +53,7 @@ hubsign/
     │   ├── hubspot_oauth.py    # Rotas de OAuth do HubSpot
     │   ├── contracts.py        # Rota de criação de contrato
     │   ├── quotes.py           # Rota de envio de quotes para Clicksign
+    │   ├── b2b_contracts.py    # Rota de envio de contratos B2B
     │   └── webhooks.py         # Webhooks do Clicksign
     └── utils/                  # Utilitários
         ├── __init__.py
@@ -260,6 +261,78 @@ Este endpoint pega o PDF do quote gerado pelo HubSpot e envia diretamente para o
 - A URL do PDF do quote (`hs_pdf_download_link`) **expira após algum tempo**. O endpoint faz o download imediatamente para evitar problemas.
 - Se o quote tiver um deal associado, os metadados do Clicksign serão salvos no deal.
 - O segundo signatário (owner) é opcional e só será adicionado se o deal tiver um owner com e-mail configurado.
+
+### Contratos B2B
+
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| POST | `/send-b2b-contract-to-clicksign` | Envia um contrato B2B final do HubSpot para assinatura no Clicksign |
+
+Este endpoint pega o arquivo PDF armazenado na propriedade `contrato_final` do deal e envia para o Clicksign.
+
+**Pré-requisitos:**
+- O deal deve ter um arquivo na propriedade `contrato_final` (URL do arquivo)
+- O deal deve ter um contato associado
+
+**Propriedades do Deal necessárias:**
+- `contrato_final` - URL do arquivo PDF do contrato
+
+**Payload:**
+```json
+{
+  "dealId": "123456789"
+}
+```
+
+**Resposta de Sucesso (201):**
+```json
+{
+  "status": "sucesso",
+  "dealId": "123456789",
+  "envelope_id": "uuid-envelope",
+  "document_id": "uuid-document",
+  "signer_id": "uuid-signer",
+  "second_signer_id": "uuid-signer-2",
+  "requirement_ids": ["uuid-req-1", "uuid-req-2"],
+  "envelope_status": "running"
+}
+```
+
+**Possíveis Erros:**
+
+| Status | Erro | Descrição |
+|--------|------|-----------|
+| 400 | `dealId obrigatório` | O campo dealId não foi enviado no body |
+| 400 | `Deal não possui arquivo na propriedade 'contrato_final'` | A propriedade contrato_final está vazia |
+| 400 | `Não foi possível baixar o arquivo do contrato_final` | Erro ao fazer download do arquivo |
+| 400 | `Deal sem contato associado` | O deal não tem um contato vinculado |
+| 404 | `Erro ao buscar deal` | O deal com o ID informado não existe |
+
+**Fluxo de Funcionamento:**
+
+1. Busca o deal no HubSpot pelo ID
+2. Obtém a URL do arquivo na propriedade `contrato_final`
+3. Faz download do PDF
+4. Busca o contato associado ao deal
+5. Cria um envelope no Clicksign com nome `contrato_b2b_{dealId}`
+6. Faz upload do PDF para o envelope
+7. Cria os signatários (contato + owner se disponível)
+8. Cria os requisitos de assinatura e autenticação
+9. Ativa o envelope e notifica os signatários
+10. Atualiza o deal no HubSpot com os metadados do Clicksign
+
+**Webhook de Assinatura:**
+
+Quando o documento for assinado, o Clicksign enviará um webhook para `/webhooks/clicksign`. O sistema automaticamente:
+- Identifica o deal pelo `hubspot_deal_id` na metadata
+- Atualiza o status de assinatura no deal (`status_integracao`)
+- Salva a URL de assinatura se disponível
+
+**Observações Importantes:**
+
+- O arquivo na propriedade `contrato_final` deve ser uma URL válida (pública ou do HubSpot Files)
+- O nome do envelope no Clicksign será: `contrato_b2b_{dealId}`
+- O segundo signatário (owner) é opcional
 
 ### Webhooks
 

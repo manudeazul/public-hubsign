@@ -34,6 +34,7 @@ DEAL_PROPERTIES = [
     "forma_de_pagamento",
     "prazo_de_pagemnto",
     "link_termos",
+    "contrato_final",
 ]
 
 COMPANY_PROPERTIES = [
