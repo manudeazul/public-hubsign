@@ -7,6 +7,9 @@ from .envelopes import (
 from .documents import (
     clicksign_add_document,
     clicksign_get_envelope_from_document,
+    clicksign_get_envelope,
+    clicksign_download_signed_document,
+    clicksign_get_signed_document_url,
 )
 from .signers import clicksign_add_signer
 from .requirements import (
@@ -30,6 +33,9 @@ __all__ = [
     # Documents
     "clicksign_add_document",
     "clicksign_get_envelope_from_document",
+    "clicksign_get_envelope",
+    "clicksign_download_signed_document",
+    "clicksign_get_signed_document_url",
     # Signers
     "clicksign_add_signer",
     # Requirements

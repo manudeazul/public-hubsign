@@ -340,6 +340,20 @@ Quando o documento for assinado, o Clicksign enviará um webhook para `/webhooks
 |--------|----------|-----------|
 | POST | `/webhooks/clicksign?secret=<secret>` | Recebe eventos do Clicksign |
 
+**Eventos processados:**
+- `sign` - Assinatura individual realizada
+- `close` - Documento fechado (todas assinaturas coletadas)
+- `auto_close` - Documento fechado automaticamente
+- `finished` - Processo de assinatura finalizado
+
+**Ações executadas:**
+1. Atualiza o status de assinatura no Deal (`status_integracao`)
+2. Salva a URL de assinatura no Deal (se disponível)
+3. **Quando finalizado** (`close`/`auto_close`/`finished`):
+   - Cria registro na Central de Operações
+   - Obtém link do documento assinado
+   - Associa ao Deal original
+
 ## Fluxo de Funcionamento
 
 1. **Instalação do App HubSpot**
@@ -360,20 +374,45 @@ Quando o documento for assinado, o Clicksign enviará um webhook para `/webhooks
    - Assina o documento no Clicksign
    - Webhook é disparado para `/webhooks/clicksign`
    - HubSpot é atualizado com o status de assinatura
+   - **Quando finalizado**: Registro criado na Central de Operações (objeto personalizado)
+
+## Central de Operações (Objeto Personalizado)
+
+Quando um contrato é **completamente assinado** (eventos: `close`, `auto_close`, `finished`), o sistema automaticamente:
+
+1. Cria um registro no objeto personalizado "Central de Operações"
+2. Preenche as propriedades:
+   - `nome`: Nome do envelope/contrato
+   - `resumo`: Informações do deal, data de assinatura e link do documento
+3. Associa o registro ao Deal original
+4. Coloca no pipeline "contrato" → stage "vigentes"
+
+### Configuração
+
+Adicione a variável de ambiente com o ID do objeto personalizado:
+
+```bash
+HUBSPOT_CENTRAL_OPERACOES_OBJECT_ID="2-44771184"
+```
+
+O ID pode ser encontrado na URL do HubSpot:
+`https://app.hubspot.com/object-type-settings/{portalId}/object/{objectTypeId}`
 
 ## Ambientes
 
-Por padrão, a aplicação usa o **sandbox** do Clicksign:
+Por padrão, a aplicação usa **produção** do Clicksign:
 
-```python
-CLICKSIGN_BASE_URL = "https://sandbox.clicksign.com/api/v3"
+```bash
+CLICKSIGN_BASE_URL="https://app.clicksign.com/api/v3"
 ```
 
-Para produção, altere para:
+Para sandbox (desenvolvimento), configure:
 
-```python
-CLICKSIGN_BASE_URL = "https://api.clicksign.com/api/v3"
+```bash
+CLICKSIGN_BASE_URL="https://sandbox.clicksign.com/api/v3"
 ```
+
+**Importante:** Os tokens de API são diferentes entre sandbox e produção!
 
 ## Troubleshooting
 
@@ -442,7 +481,9 @@ No painel do Render, vá em **Environment** e adicione:
 | `HUBSPOT_CLIENT_ID` | Seu Client ID do HubSpot |
 | `HUBSPOT_CLIENT_SECRET` | Seu Client Secret do HubSpot |
 | `HUBSPOT_REDIRECT_URI` | `https://seu-app.onrender.com/hubspot/oauth/callback` |
-| `CLICKSIGN_TOKEN` | Seu token do Clicksign |
+| `HUBSPOT_CENTRAL_OPERACOES_OBJECT_ID` | ID do objeto personalizado (ex: `2-44771184`) |
+| `CLICKSIGN_TOKEN` | Seu token do Clicksign (produção) |
+| `CLICKSIGN_BASE_URL` | `https://app.clicksign.com/api/v3` (produção) |
 | `WEBHOOK_SECRET` | Uma string aleatória segura |
 
 **Importante**: Substitua `seu-app` pela URL real do seu serviço no Render.

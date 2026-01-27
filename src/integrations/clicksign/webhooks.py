@@ -1,6 +1,12 @@
 import json
+from datetime import datetime, timezone
 
-from src.integrations.hubspot import update_deal_clicksign_status_and_url
+from src.integrations.hubspot import (
+    update_deal_clicksign_status_and_url,
+    create_central_operacoes_record,
+    get_deal,
+)
+from .documents import clicksign_get_signed_document_url
 
 
 def clicksign_extract_document_id(payload: dict) -> str | None:
@@ -79,6 +85,9 @@ def process_clicksign_webhook(payload: dict):
     # Eventos que devem atualizar o HubSpot
     eventos_importantes = ["sign", "close", "auto_close", "finished"]
 
+    # Eventos que indicam que o documento foi completamente assinado
+    eventos_finalizacao = ["close", "auto_close", "finished"]
+
     if event_name in eventos_importantes:
         print(f">> Evento '{event_name}' detectado! Atualizando HubSpot...")
 
@@ -89,5 +98,95 @@ def process_clicksign_webhook(payload: dict):
         )
 
         print(f"Deal {deal_id} atualizado com sucesso.")
+
+        # Se o documento foi finalizado, criar registro na Central de Operações
+        if event_name in eventos_finalizacao:
+            print(f">> Documento finalizado! Criando registro na Central de Operações...")
+
+            try:
+                _create_central_operacoes_from_webhook(
+                    deal_id=deal_id,
+                    payload=payload,
+                    metadata=metadata,
+                )
+            except Exception as e:
+                print(f"Erro ao criar registro na Central de Operações: {e}")
     else:
         print(f"Evento '{event_name}' não requer atualização no HubSpot — ignorando.")
+
+
+def _create_central_operacoes_from_webhook(
+    deal_id: str,
+    payload: dict,
+    metadata: dict,
+):
+    """
+    Cria um registro na Central de Operações do HubSpot quando um contrato é assinado.
+    """
+    # Extrair informações do envelope
+    envelope = payload.get("envelope") or {}
+    envelope_id = envelope.get("id") or envelope.get("key")
+    envelope_name = envelope.get("name", "")
+
+    document = payload.get("document") or {}
+    document_name = document.get("filename") or document.get("name", "")
+
+    # Tentar obter URL do documento assinado
+    signed_url = None
+    if envelope_id:
+        try:
+            signed_url = clicksign_get_signed_document_url(envelope_id)
+        except Exception as e:
+            print(f"Aviso: Não foi possível obter URL do documento assinado: {e}")
+
+    # Buscar informações do deal
+    deal_name = ""
+    try:
+        deal = get_deal(deal_id)
+        deal_props = deal.get("properties", {})
+        deal_name = deal_props.get("dealname", "")
+    except Exception as e:
+        print(f"Aviso: Não foi possível buscar deal: {e}")
+
+    # Montar nome e resumo para o registro
+    nome = f"Contrato Assinado - {deal_name or deal_id}"
+    if envelope_name:
+        nome = f"{envelope_name}"
+
+    # Montar resumo com informações relevantes
+    data_assinatura = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")
+    resumo_parts = [
+        f"Deal: {deal_name or deal_id}",
+        f"Data de assinatura: {data_assinatura}",
+    ]
+
+    if signed_url:
+        resumo_parts.append(f"Link do contrato: {signed_url}")
+
+    if document_name:
+        resumo_parts.append(f"Documento: {document_name}")
+
+    resumo = "\n".join(resumo_parts)
+
+    # Propriedades extras (se houver campos adicionais no objeto)
+    extra_properties = {}
+
+    # Adicionar link do contrato se existir campo específico
+    if signed_url:
+        extra_properties["link_contrato"] = signed_url
+
+    # Criar registro na Central de Operações
+    try:
+        result = create_central_operacoes_record(
+            nome=nome,
+            resumo=resumo,
+            deal_id=deal_id,
+            pipeline_stage="vigentes",  # Stage "vigentes" do pipeline "contrato"
+            extra_properties=extra_properties if extra_properties else None,
+        )
+        record_id = result.get("id")
+        print(f"✅ Registro criado na Central de Operações: {record_id}")
+        return result
+    except Exception as e:
+        print(f"❌ Erro ao criar registro na Central de Operações: {e}")
+        raise

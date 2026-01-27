@@ -29,6 +29,11 @@ from .quotes import (
     get_quote_associated_line_item_ids,
     list_quotes,
 )
+from .custom_objects import (
+    create_central_operacoes_record,
+    get_central_operacoes_pipelines,
+    associate_record_to_deal,
+)
 
 __all__ = [
     # Client
@@ -63,4 +68,8 @@ __all__ = [
     "get_quote_associated_company_ids",
     "get_quote_associated_line_item_ids",
     "list_quotes",
+    # Custom Objects (Central de Operações)
+    "create_central_operacoes_record",
+    "get_central_operacoes_pipelines",
+    "associate_record_to_deal",
 ]
