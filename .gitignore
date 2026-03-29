@@ -1,2 +1,5 @@
-.venv311
-__pycache__
+.venv*
+__pycache__/
+*.pyc
+.env
+hubspot_tokens.json
